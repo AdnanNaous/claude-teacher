@@ -1,12 +1,17 @@
 # ◆ Teacher — a rigorous study mod for Claude
 
-Teacher adds a monochrome, glass-style study panel to Claude (desktop app and Claude Code). Every request is university level: precise definitions, formal notation, dense and structured, no filler. Type a topic in the message box, or leave it empty to keep studying the current subject, then press an action:
+Teacher adds a clean, black-and-white study panel to Claude (desktop app and Claude Code). Every request is university level: precise definitions, formal notation, dense and structured, no filler. Type a topic in the message box, or leave it empty to keep studying the current subject.
 
-- **01 Learn**: ◆ Core concept · ∴ Derive / prove · ∑ Worked problems
-- **02 Practice**: ◉ Exam mode (graded /10) · ⟲ Active recall · ⌘ Feynman check
-- **03 Review**: ≠ Misconceptions · ▤ One-page brief · → Roadmap
+**Modes**
+- ◐ **Study with me**: a guided session, one chunk, one example, one check question at a time
+- ◉ **Exam mode**: one question at a time, graded out of 10, weak areas ranked at the end
+- ⟲ **Q/A active recall**: question first, answer only after you try, rated again / hard / good / easy
 
-It also adds a row above the message box with a **◆ Teacher** button and three quick actions, a log of your last lessons, an animated black-glass banner in the desktop app, and a `/teacher` command that opens the panel.
+**Pomodoro**: 25 min focus, 5 min break, 15 min every 4th round, with a live countdown, Start / Pause / Skip / Reset, and the time in the status line. `/pomodoro` starts or pauses it.
+
+**Tools**: ◆ Explain concept · ∴ Derive / prove · ∑ Worked problems · ≠ Misconceptions · ▤ Exam brief
+
+A row above the message box gives one-tap access to **◆ Teacher** and the three modes; `/teacher` opens the panel.
 
 ## Install
 
