@@ -1,17 +1,19 @@
-# ◆ Teacher — a rigorous study mod for Claude
+# ⚔ Teacher — an RPG study companion for Claude
 
-Teacher adds a clean, black-and-white study panel to Claude (desktop app and Claude Code). Every request is university level: precise definitions, formal notation, dense and structured, no filler. Type a topic in the message box, or leave it empty to keep studying the current subject.
+Turn a study session into a game. Teacher is opt-in per chat: type `/teacher` in any chat to switch it on there. Other chats stay untouched.
 
-**Modes**
-- ◐ **Study with me**: a guided session, one chunk, one example, one check question at a time
-- ◉ **Exam mode**: one question at a time, graded out of 10, weak areas ranked at the end
-- ⟲ **Q/A active recall**: question first, answer only after you try, rated again / hard / good / easy
+- **Level & XP HUD**: Novice → Apprentice → Scholar → Adept → Expert → Master → Sage, with an animated XP bar.
+- **Skill tree**: 9 skills across 5 tiers. Locked skills unlock as you level up.
+  - Tier 1: ◆ Explain · ◐ Study with me
+  - Tier 2: ⟲ Q/A Recall · ∑ Worked Problems
+  - Tier 3: ◉ Exam Mode · ∴ Derive / Prove
+  - Tier 4: ≠ Misconceptions · ▤ Exam Brief
+  - Tier 5: ♛ Boss Fight (a 10-question mock final)
+- **Quests**: session goals with progress bars.
+- **Achievements**: 8 to unlock, from First Steps to Boss Slayer.
+- **Pomodoro**: 25 / 5 focus timer, +40 XP for each focus round. `/pomodoro` starts or pauses it.
 
-**Pomodoro**: 25 min focus, 5 min break, 15 min every 4th round, with a live countdown, Start / Pause / Skip / Reset, and the time in the status line. `/pomodoro` starts or pauses it.
-
-**Tools**: ◆ Explain concept · ∴ Derive / prove · ∑ Worked problems · ≠ Misconceptions · ▤ Exam brief
-
-A row above the message box gives one-tap access to **◆ Teacher** and the three modes; `/teacher` opens the panel.
+Every skill sends a university-level request: precise, dense, no filler. Type a topic in the message box first, or leave it empty to keep studying the current subject. Progress is kept per chat.
 
 ## Install
 
@@ -31,4 +33,4 @@ claude plugin install teacher --marketplace AdnanNaous/claude-teacher
 
 ## Use
 
-Type `/teacher` to open the panel, or press **🎓 Teacher** above the message box.
+In any chat, type `/teacher`. The panel opens and a ⚔ level row appears above the message box, in that chat only.
