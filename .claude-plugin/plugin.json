@@ -1,0 +1,6 @@
+{
+  "name": "teacher",
+  "version": "0.2.0",
+  "description": "A Teacher panel with study buttons: explain, examples, quizzes, flashcards and more.",
+  "types": "./types/index.d.ts"
+}
