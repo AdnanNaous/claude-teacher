@@ -11,121 +11,128 @@ const recent = atom({ plugin: 'teacher', key: 'recent' } as const, [], {
   shape: 'recent-1',
 })
 
+// Monochrome glass: translucent grays read on both light and dark surfaces.
+const GLASS = '#8080800f'
+const GLASS_STRONG = '#8080801c'
+const EDGE = '#80808040'
+const EDGE_STRONG = '#80808073'
+
 type Lesson = {
   label: string
   icon: string
   ask: (topic: string | undefined) => string
 }
-type Section = { title: string; icon: string; color: string; tint: string; lessons: Lesson[] }
+type Section = { code: string; title: string; lessons: Lesson[] }
 
 const about = (topic: string | undefined) =>
   topic ? `"${topic}"` : 'the topic we have been studying in this conversation'
 
+// Shared standard for every request: university-level, dense, no filler.
+const RIGOR =
+  'Teach at university level. Be rigorous and dense: no filler, no motivational talk, no emojis. Use precise definitions, correct terminology and formal notation where the field uses it. Prefer structure (numbered points, short sections) over prose. If something is uncertain or contested, say so.'
+
 const SECTIONS: Section[] = [
   {
+    code: '01',
     title: 'Learn',
-    icon: '📘',
-    color: '#4f8df7',
-    tint: '#4f8df722',
     lessons: [
       {
-        label: 'Explain simply',
-        icon: '💡',
-        ask: t => `Act as my teacher. Explain ${about(t)} in simple words, as if I'm new to it. Use a short analogy, then end with one quick question to check I understood.`,
+        label: 'Core concept',
+        icon: '◆',
+        ask: t => `${RIGOR}\n\nTeach ${about(t)}: (1) a one-sentence definition, (2) the intuition in two or three lines, (3) the formal statement or model, (4) the key assumptions and where it breaks down. End with one probing question for me.`,
       },
       {
-        label: 'Step by step',
-        icon: '🪜',
-        ask: t => `Act as my teacher. Teach me ${about(t)} step by step. Give one small step at a time and wait for me to say "next" before continuing.`,
+        label: 'Derive / prove',
+        icon: '∴',
+        ask: t => `${RIGOR}\n\nDerive or prove the central result of ${about(t)} from first principles. Number each step and justify it. Flag the step most students get wrong.`,
       },
       {
-        label: 'Give examples',
-        icon: '🧩',
-        ask: t => `Act as my teacher. Give me 3 clear, concrete examples of ${about(t)}, from easy to harder, with a one-line explanation for each.`,
+        label: 'Worked problems',
+        icon: '∑',
+        ask: t => `${RIGOR}\n\nSolve 3 problems on ${about(t)}, increasing from standard to exam-hard. For each: the problem, the approach in one line, the full solution, and the general technique it teaches.`,
       },
     ],
   },
   {
+    code: '02',
     title: 'Practice',
-    icon: '🧠',
-    color: '#a66cf2',
-    tint: '#a66cf222',
     lessons: [
       {
-        label: 'Quiz me',
-        icon: '🎯',
-        ask: t => `Act as my teacher. Quiz me on ${about(t)}. Ask ONE question at a time (mix multiple choice and short answer), wait for my answer, tell me if I'm right and why, then ask the next. Keep score and stop after 5 questions with a summary of what to review.`,
+        label: 'Exam mode',
+        icon: '◉',
+        ask: t => `${RIGOR}\n\nExamine me on ${about(t)} like a university exam. Ask ONE question at a time, mixing conceptual, computational and proof-style questions. Wait for my answer, grade it out of 10 with a model answer and the exact gap in mine, then ask the next. Stop after 5 with a total score and a ranked list of weak areas.`,
       },
       {
-        label: 'Flashcards',
-        icon: '🃏',
-        ask: t => `Act as my teacher. Make 8 flashcards for ${about(t)} as a table with columns Front and Back. Keep each card short and focused on one fact or idea.`,
+        label: 'Active recall',
+        icon: '⟲',
+        ask: t => `${RIGOR}\n\nMake 10 active-recall cards for ${about(t)} as a table: Prompt | Answer. Prompts must force retrieval (why, derive, compare, predict), not recognition. Order them for spaced repetition, foundations first.`,
       },
       {
-        label: 'Check my understanding',
-        icon: '✅',
-        ask: t => `Act as my teacher. Ask me to explain ${about(t)} in my own words. After I answer, point out what I got right, what is missing or wrong, and how to fix it.`,
+        label: 'Feynman check',
+        icon: '⌘',
+        ask: t => `${RIGOR}\n\nAsk me to explain ${about(t)} as if teaching it. After I answer, audit it: what is correct, what is imprecise, what is missing, and the corrected version in at most 5 lines.`,
       },
     ],
   },
   {
+    code: '03',
     title: 'Review',
-    icon: '📝',
-    color: '#2fb383',
-    tint: '#2fb38322',
     lessons: [
       {
-        label: 'Common mistakes',
-        icon: '⚠️',
-        ask: t => `Act as my teacher. What are the most common mistakes and misconceptions students have about ${about(t)}? For each, show the wrong idea and the correct one.`,
+        label: 'Misconceptions',
+        icon: '≠',
+        ask: t => `${RIGOR}\n\nList the most common misconceptions about ${about(t)} at university level. For each: the wrong belief, why it is tempting, and the precise correction.`,
       },
       {
-        label: 'Summarize',
-        icon: '📄',
-        ask: t => `Act as my teacher. Summarize ${about(t)} as a short cheat sheet: the key ideas, important terms and anything worth memorizing.`,
+        label: 'One-page brief',
+        icon: '▤',
+        ask: t => `${RIGOR}\n\nWrite a one-page exam brief for ${about(t)}: core definitions, key results and formulas, standard techniques, typical exam traps. Maximum density.`,
       },
       {
-        label: 'Next lesson',
-        icon: '🚀',
-        ask: t => `Act as my teacher. Based on ${about(t)}, what should I learn next? Suggest the next lesson and start teaching it briefly.`,
+        label: 'Roadmap',
+        icon: '→',
+        ask: t => `${RIGOR}\n\nGiven ${about(t)}, lay out what to master next: prerequisites I should verify, the next 3 topics in order, and one canonical textbook or paper for each. Then start the first one briefly.`,
       },
     ],
   },
 ]
 
-// A small animated chalkboard banner. Pure vector, slow motion.
-const BANNER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" preserveAspectRatio="xMidYMid meet">
+// Black glass banner: a slow light sweep over a dark pane, thin tracked type.
+const BANNER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" preserveAspectRatio="xMidYMid meet">
 <style>
-.chalk { stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw 3s ease-out forwards; }
-.star { animation: twinkle 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
-.s2 { animation-delay: 1.1s; }
-.s3 { animation-delay: 2.2s; }
-.cap { animation: bob 4s ease-in-out infinite; transform-box: fill-box; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
-@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.sweep { animation: sweep 7s ease-in-out infinite; }
+.pulse { animation: pulse 3.5s ease-in-out infinite; }
+@keyframes sweep { 0% { transform: translateX(-200px); } 60%, 100% { transform: translateX(420px); } }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 </style>
 <defs>
-<linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#1f4d3f"/>
-<stop offset="1" stop-color="#173a30"/>
+<linearGradient id="pane" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#1c1c1e"/>
+<stop offset="1" stop-color="#0b0b0c"/>
 </linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.14"/>
+<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#ffffff" stop-opacity="0.3"/>
+</linearGradient>
+<clipPath id="clip"><rect x="1" y="1" width="318" height="70" rx="14"/></clipPath>
 </defs>
-<rect x="2" y="2" width="316" height="92" rx="12" fill="#8a5a33"/>
-<rect x="8" y="8" width="304" height="80" rx="8" fill="url(#board)"/>
-<g class="cap">
-<path d="M40 40 L62 30 L84 40 L62 50 Z" fill="#f4f1e8"/>
-<path d="M50 44 L50 54 Q62 61 74 54 L74 44 L62 50 Z" fill="#e3ddcc"/>
-<path d="M84 40 L84 54" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/>
-<circle cx="84" cy="56" r="2.6" fill="#f2c14e"/>
+<rect x="1" y="1" width="318" height="70" rx="14" fill="url(#pane)"/>
+<g clip-path="url(#clip)">
+<rect x="1" y="1" width="318" height="30" fill="#ffffff" opacity="0.04"/>
+<rect class="sweep" x="0" y="-20" width="120" height="120" fill="url(#shine)" transform="skewX(-20)"/>
 </g>
-<text x="104" y="50" font-family="Comic Sans MS, Segoe Print, cursive" font-size="26" fill="#f4f1e8">Teacher</text>
-<path class="chalk" d="M106 60 Q160 68 222 58" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-linecap="round"/>
-<text x="106" y="76" font-family="Segoe UI, sans-serif" font-size="10" fill="#cfe3da">learn, practice, review</text>
-<path class="star" d="M262 26 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 z" fill="#f2c14e"/>
-<path class="star s2" d="M290 50 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1 z" fill="#f4f1e8"/>
-<path class="star s3" d="M250 64 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1 z" fill="#9fd8c3"/>
-<rect x="232" y="82" width="26" height="4" rx="2" fill="#f4f1e8" opacity="0.8"/>
+<rect x="1.5" y="1.5" width="317" height="69" rx="13.5" fill="none" stroke="url(#rim)" stroke-width="1"/>
+<circle class="pulse" cx="24" cy="36" r="3" fill="#ffffff"/>
+<text x="38" y="41" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="6" fill="#f5f5f7">TEACHER</text>
+<text x="200" y="33" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="8" letter-spacing="2" fill="#a1a1a6">RIGOROUS</text>
+<text x="200" y="45" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="8" letter-spacing="2" fill="#6e6e73">UNIVERSITY LEVEL</text>
+<line x1="186" y1="24" x2="186" y2="48" stroke="#ffffff" stroke-opacity="0.18"/>
 </svg>`
 
 const openPane = async ($: EngineInterface) => {
@@ -149,6 +156,9 @@ const teachWith = async ($: EngineInterface, lesson: Lesson) => {
   )
   await $.prompt.submit({ text: lesson.ask(topic), asUser: true })
 }
+
+const find = (label: string) =>
+  SECTIONS.flatMap(s => s.lessons).find(l => l.label === label)!
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -178,18 +188,18 @@ export const register: Register = on => {
     }
   })
 
-  // Always-visible row above the message box: open the panel, or a quick lesson.
+  // Compact row above the message box.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) {
       return next(e)
     }
     const { Box, Button } = $.ui.resolve(e)
-    const quick = [SECTIONS[0]!.lessons[0]!, SECTIONS[1]!.lessons[0]!, SECTIONS[2]!.lessons[1]!]
+    const quick = [find('Core concept'), find('Exam mode'), find('One-page brief')]
 
     return (
       <Box flexDirection="row" gap={1}>
         <Button key="open" variant="primary" onPress={() => openPane($)}>
-          🎓 Teacher
+          ◆ Teacher
         </Button>
         {quick.map(lesson => (
           <Button key={lesson.label} dimColor onPress={() => teachWith($, lesson)}>
@@ -206,17 +216,14 @@ export const register: Register = on => {
     // Only some surfaces (desktop, mobile) can draw an SVG.
     const Svg = 'Svg' in elements ? elements.Svg : undefined
     const history = await read($, recent)
-    const isWidget = e.props.placement === 'widget'
-
     const teach = (lesson: Lesson) => teachWith($, lesson)
 
-    // Small minimized form: just the three most-used buttons.
-    if (isWidget) {
-      const quick = [SECTIONS[0]!.lessons[0]!, SECTIONS[1]!.lessons[0]!, SECTIONS[2]!.lessons[1]!]
+    // Minimized form: three essentials.
+    if (e.props.placement === 'widget') {
       return (
         <Box flexDirection="column" gap={1}>
-          <Text weight="bold">🎓 Teacher</Text>
-          {quick.map(lesson => (
+          <Text weight="semibold">◆ TEACHER</Text>
+          {[find('Core concept'), find('Exam mode'), find('One-page brief')].map(lesson => (
             <Button key={lesson.label} onPress={() => teach(lesson)}>
               {lesson.icon} {lesson.label}
             </Button>
@@ -228,36 +235,34 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {Svg ? (
-          <Svg source={BANNER} alt="Teacher: a chalkboard with a graduation cap and twinkling stars" />
+          <Svg source={BANNER} alt="Teacher: rigorous, university level" />
         ) : (
-          <Text weight="bold" size="title">🎓 Teacher</Text>
+          <Text weight="semibold">◆ T E A C H E R</Text>
         )}
 
-        <Box borderStyle="round" borderColor="#f2c14e" paddingX={1} backgroundColor="#f2c14e1a">
-          <Text size="footnote">
-            ✏️ Type a topic in the message box (optional), then tap a card. Nothing typed? I'll use what you're studying now.
-          </Text>
-        </Box>
+        <Text dimColor size="caption">
+          TOPIC = text in the message box · empty = current subject
+        </Text>
 
         {SECTIONS.map(section => (
           <Box
             key={section.title}
             flexDirection="column"
             borderStyle="round"
-            borderColor={section.color}
-            backgroundColor={section.tint}
+            borderColor={EDGE}
+            backgroundColor={GLASS}
             paddingX={1}
             paddingY={1}
             gap={1}
           >
-            <Text weight="bold" color={section.color}>
-              {section.icon} {section.title.toUpperCase()}
+            <Text size="caption" weight="semibold" dimColor>
+              {section.code} — {section.title.toUpperCase()}
             </Text>
             <Box flexDirection="row" flexWrap="wrap" gap={1}>
               {section.lessons.map((lesson, i) => (
                 <Button
                   key={lesson.label}
-                  variant={section.title === 'Learn' && i === 0 ? 'primary' : 'secondary'}
+                  variant={section.code === '01' && i === 0 ? 'primary' : 'secondary'}
                   onPress={() => teach(lesson)}
                 >
                   {lesson.icon} {lesson.label}
@@ -267,15 +272,23 @@ export const register: Register = on => {
           </Box>
         ))}
 
-        <Box flexDirection="column" borderStyle="round" borderColor="#8a8f98" paddingX={1}>
-          <Text weight="semibold">🕘 Recent</Text>
+        <Box
+          flexDirection="column"
+          borderStyle="round"
+          borderColor={EDGE_STRONG}
+          backgroundColor={GLASS_STRONG}
+          paddingX={1}
+        >
+          <Text size="caption" weight="semibold" dimColor>
+            LOG
+          </Text>
           {history.length === 0 ? (
-            <Text dimColor size="footnote">No lessons yet. Pick a card above to start!</Text>
+            <Text dimColor size="footnote">—</Text>
           ) : (
             history.map((item: RecentLesson, i: number) => (
               <Text key={String(i)} size="footnote" wrap="truncate-end">
                 {item.icon} {item.label}
-                <Text dimColor>{item.topic ? ` · ${item.topic}` : ' · current topic'}</Text>
+                <Text dimColor>{item.topic ? `  ${item.topic}` : '  current subject'}</Text>
               </Text>
             ))
           )}

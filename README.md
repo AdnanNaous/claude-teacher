@@ -1,12 +1,12 @@
-# 🎓 Teacher — a study mod for Claude
+# ◆ Teacher — a rigorous study mod for Claude
 
-Teacher adds a study panel to Claude (desktop app and Claude Code). Type a topic in the message box, or leave it empty to keep studying what you're already talking about, then press a card:
+Teacher adds a monochrome, glass-style study panel to Claude (desktop app and Claude Code). Every request is university level: precise definitions, formal notation, dense and structured, no filler. Type a topic in the message box, or leave it empty to keep studying the current subject, then press an action:
 
-- 📘 **Learn**: 💡 Explain simply · 🪜 Step by step · 🧩 Give examples
-- 🧠 **Practice**: 🎯 Quiz me · 🃏 Flashcards · ✅ Check my understanding
-- 📝 **Review**: ⚠️ Common mistakes · 📄 Summarize · 🚀 Next lesson
+- **01 Learn**: ◆ Core concept · ∴ Derive / prove · ∑ Worked problems
+- **02 Practice**: ◉ Exam mode (graded /10) · ⟲ Active recall · ⌘ Feynman check
+- **03 Review**: ≠ Misconceptions · ▤ One-page brief · → Roadmap
 
-It also adds a row above the message box with a **🎓 Teacher** button and three quick lessons, a 🕘 Recent list of your last lessons, an animated chalkboard banner in the desktop app, and a `/teacher` command that opens the panel.
+It also adds a row above the message box with a **◆ Teacher** button and three quick actions, a log of your last lessons, an animated black-glass banner in the desktop app, and a `/teacher` command that opens the panel.
 
 ## Install
 
