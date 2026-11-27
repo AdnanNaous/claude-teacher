@@ -1,6 +1,6 @@
 {
   "name": "teacher",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "An RPG-style study companion: skill tree, levels, XP, quests, achievements and a Pomodoro timer. Opt-in per chat with /teacher.",
   "types": "./types/index.d.ts"
 }
