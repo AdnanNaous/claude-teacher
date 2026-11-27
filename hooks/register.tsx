@@ -3,6 +3,8 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Pomodoro, Progress } from '../types'
 
+import { pixelLabel, pixelLeft, sprite } from './pixel'
+
 // =============================================================================
 // Teacher: an RPG-style study companion. Opt-in per chat: type /teacher.
 // =============================================================================
@@ -150,99 +152,221 @@ const QUESTS: Quest[] = [
 
 // ---- drawings ---------------------------------------------------------------
 
+// Which skill each one grows from (the tree's branches).
+const PARENTS: Record<string, string[]> = {
+  recall: ['explain'],
+  problems: ['study'],
+  exam: ['recall'],
+  derive: ['problems'],
+  traps: ['exam'],
+  brief: ['derive'],
+  boss: ['traps', 'brief'],
+}
+
+const C = {
+  bg: '#0c0a12',
+  grid: '#1b1726',
+  gold: '#f6d27a',
+  goldDeep: '#b8862b',
+  goldLight: '#fff1c2',
+  ink: '#e9e3d4',
+  dim: '#5d566e',
+  dimmer: '#2d283a',
+  violet: '#8d7fc0',
+  violetDeep: '#3a3157',
+}
+
+// A chunky pixel frame (notched corners) centered on (cx, cy), size n.
+const frame = (cx: number, cy: number, n: number, fill: string, edge: string, extra = '') => {
+  const x = cx - n / 2
+  const y = cy - n / 2
+  const outer = `M${x + 2} ${y}h${n - 4}v2h2v${n - 4}h-2v2h-${n - 4}v-2h-2v-${n - 4}h2z`
+  const inner = `M${x + 4} ${y + 2}h${n - 8}v2h2v${n - 8}h-2v2h-${n - 8}v-2h-2v-${n - 8}h2z`
+  return `<path d="${outer}" fill="${edge}"${extra}/><path d="${inner}" fill="${fill}"/>` +
+    // bevel: light top-left, dark bottom-right
+    `<path d="M${x + 4} ${y + 2}h${n - 8}v2h-${n - 8}zM${x + 2} ${y + 4}h2v${n - 8}h-2z" fill="#ffffff" fill-opacity="0.10"/>` +
+    `<path d="M${x + 4} ${y + n - 4}h${n - 8}v2h-${n - 8}zM${x + n - 4} ${y + 4}h2v${n - 8}h-2z" fill="#000000" fill-opacity="0.35"/>`
+}
+
+const STYLE = `<style>
+.flow { stroke-dasharray: 2 6; animation: flow 1.2s linear infinite; }
+.pulse { animation: pulse 2.4s ease-in-out infinite; }
+.blink { animation: blink 3.6s steps(2, end) infinite; }
+.b2 { animation-delay: 1.2s; }
+.b3 { animation-delay: 2.4s; }
+.charge { animation: charge 1.6s steps(4, end) infinite; }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes blink { 0% { opacity: 0.15; } 50% { opacity: 1; } 100% { opacity: 0.15; } }
+@keyframes charge { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+</style>`
+
+const backdrop = (w: number, h: number) =>
+  `<defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="1" height="1" fill="${C.grid}"/></pattern></defs>` +
+  `<rect x="0" y="0" width="${w}" height="${h}" fill="${C.bg}"/>` +
+  `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#dots)"/>` +
+  // pixel border, notched corners
+  `<path d="M4 0h${w - 8}v2h-${w - 8}zM4 ${h - 2}h${w - 8}v2h-${w - 8}zM0 4h2v${h - 8}h-2zM${w - 2} 4h2v${h - 8}h-2zM2 2h2v2h-2zM${w - 4} 2h2v2h-2zM2 ${h - 4}h2v2h-2zM${w - 4} ${h - 4}h2v2h-2z" fill="${C.gold}" fill-opacity="0.35"/>`
+
 const hud = (p: Progress) => {
   const lv = levelOf(p.xp)
-  const ratio = lv.isMax ? 1 : lv.into / lv.need
-  const barW = 196
-  const fill = Math.max(6, Math.round(barW * ratio))
-  const xpText = lv.isMax ? `${p.xp} XP · MAX` : `${lv.into} / ${lv.need} XP`
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 84" preserveAspectRatio="xMidYMid meet">
-<style>
-.glow { animation: glow 3s ease-in-out infinite; }
-.shine { animation: shine 3.5s linear infinite; }
-@keyframes glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-@keyframes shine { 0% { transform: translateX(-60px); } 100% { transform: translateX(260px); } }
-</style>
-<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#17131f"/>
-<stop offset="1" stop-color="#0b0a10"/>
-</linearGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
-<stop offset="0" stop-color="#b8862b"/>
-<stop offset="1" stop-color="#f6d27a"/>
-</linearGradient>
-<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
-<stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
-<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.45"/>
-<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-</linearGradient>
-<clipPath id="bar"><rect x="104" y="52" width="${fill}" height="10" rx="5"/></clipPath>
-</defs>
-<rect x="1" y="1" width="318" height="82" rx="14" fill="url(#bg)" stroke="#f6d27a" stroke-opacity="0.25"/>
-<polygon class="glow" points="52,10 84,28 84,58 52,76 20,58 20,28" fill="none" stroke="#f6d27a" stroke-width="1.5"/>
-<polygon points="52,16 79,31 79,55 52,70 25,55 25,31" fill="#1f1a2b" stroke="#f6d27a" stroke-opacity="0.5"/>
-<text x="52" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8" letter-spacing="2" fill="#bfae86">LV</text>
-<text x="52" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#f6d27a">${lv.level}</text>
-<text x="104" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#f3efe6">${lv.name.toUpperCase()}</text>
-<text x="104" y="44" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" letter-spacing="1.5" fill="#8f879e">${xpText}</text>
-<rect x="104" y="52" width="${barW}" height="10" rx="5" fill="#2a2436"/>
-<rect x="104" y="52" width="${fill}" height="10" rx="5" fill="url(#gold)"/>
-<g clip-path="url(#bar)"><rect class="shine" x="104" y="52" width="50" height="10" fill="url(#sheen)"/></g>
-<text x="300" y="30" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" letter-spacing="1.5" fill="#8f879e">${p.achievements.length}/${ACHIEVEMENTS.length} ★</text>
+  const W = 340
+  const H = 92
+  const segs = 20
+  const filled = lv.isMax ? segs : Math.floor((lv.into / lv.need) * segs)
+  const segW = 10
+  const gap = 2
+  const barX = 82
+  const barY = 58
+  let bar = ''
+  for (let i = 0; i < segs; i++) {
+    const x = barX + i * (segW + gap)
+    if (i < filled) {
+      bar += `<rect x="${x}" y="${barY}" width="${segW}" height="10" fill="${C.goldDeep}"/>`
+      bar += `<rect x="${x}" y="${barY}" width="${segW}" height="4" fill="${C.gold}"/>`
+      bar += `<rect x="${x}" y="${barY}" width="2" height="2" fill="${C.goldLight}"/>`
+    } else if (i === filled) {
+      bar += `<rect class="charge" x="${x}" y="${barY}" width="${segW}" height="10" fill="${C.violetDeep}"/>`
+    } else {
+      bar += `<rect x="${x}" y="${barY}" width="${segW}" height="10" fill="${C.dimmer}"/>`
+    }
+  }
+  const xpText = lv.isMax ? `${p.xp} XP  MAX` : `${lv.into}/${lv.need} XP`
+  const toNext = lv.isMax ? '' : `${lv.need - lv.into} XP TO ${(LEVELS[lv.level]?.name ?? '').toUpperCase()}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">
+${STYLE}
+${backdrop(W, H)}
+${frame(40, 46, 52, '#1a1524', C.gold, ' class="pulse"')}
+${pixelLabel('LV', 40, 26, 1, C.goldDeep)}
+${pixelLabel(String(lv.level), 40, 36, 3, C.gold)}
+${pixelLeft(lv.name, barX, 16, 2, C.ink)}
+${pixelLeft(xpText, barX, 38, 1, C.dim)}
+${toNext ? pixelLeft(toNext, barX, 76, 1, C.violet) : ''}
+${bar}
+${sprite('star', W - 62, 14, 1, C.gold, C.goldLight)}
+${pixelLeft(`${p.achievements.length}/${ACHIEVEMENTS.length}`, W - 48, 16, 1, C.ink)}
+<rect class="blink" x="${W - 24}" y="40" width="2" height="2" fill="${C.goldLight}"/>
+<rect class="blink b2" x="${W - 40}" y="72" width="2" height="2" fill="${C.ink}"/>
 </svg>`
 }
 
 const tree = (p: Progress) => {
-  const lv = levelOf(p.xp).level
+  const lv = levelOf(p.xp)
+  const W = 340
+  const rowH = 86
   const tiers = [1, 2, 3, 4, 5]
-  const W = 320
-  const rowH = 46
-  const H = tiers.length * rowH + 8
-  type Node = { s: Skill; x: number; y: number; open: boolean }
-  const nodes: Node[] = []
+  const H = tiers.length * rowH + 30
+  const N = 34 // node size
+  type Node = { s: Skill; x: number; y: number; state: 'mastered' | 'open' | 'next' | 'locked' }
+  const nodes: Record<string, Node> = {}
   tiers.forEach((tier, ti) => {
     const row = SKILLS.filter(s => s.tier === tier)
     row.forEach((s, i) => {
-      const x = Math.round(((i + 1) * W) / (row.length + 1))
-      const y = H - 22 - ti * rowH
-      nodes.push({ s, x, y, open: lv >= s.unlockAt })
+      const x = row.length === 1 ? W / 2 : i === 0 ? 100 : 240
+      const y = H - 50 - ti * rowH
+      const open = lv.level >= s.unlockAt
+      const state = open ? ((p.used[s.id] ?? 0) > 0 ? 'mastered' : 'open') : s.unlockAt === lv.level + 1 ? 'next' : 'locked'
+      nodes[s.id] = { s, x, y, state }
     })
   })
-  const links: string[] = []
-  for (const a of nodes) {
-    for (const b of nodes) {
-      if (b.s.tier === a.s.tier + 1) {
-        const on = a.open && b.open
-        links.push(
-          `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on ? '#f6d27a' : '#3a3346'}" stroke-opacity="${on ? 0.55 : 0.6}" stroke-width="${on ? 1.4 : 1}"${on ? '' : ' stroke-dasharray="3 3"'}/>`,
-        )
-      }
+
+  // Branches: stepped pixel paths from parent up to child.
+  let links = ''
+  for (const child of Object.values(nodes)) {
+    for (const pid of PARENTS[child.s.id] ?? []) {
+      const par = nodes[pid]!
+      const y0 = par.y - N / 2
+      const y1 = child.y + N / 2 + 27
+      const mid = Math.round((y0 + y1) / 2)
+      const d = `M${par.x} ${y0}V${mid}H${child.x}V${y1}`
+      const open = child.state === 'mastered' || child.state === 'open'
+      links += open
+        ? `<path d="${d}" fill="none" stroke="${C.goldDeep}" stroke-width="2"/><path class="flow" d="${d}" fill="none" stroke="${C.goldLight}" stroke-width="2"/>`
+        : `<path d="${d}" fill="none" stroke="${child.state === 'next' ? C.violetDeep : C.dimmer}" stroke-width="2" stroke-dasharray="2 2"/>`
     }
   }
-  const dots = nodes.map(n => {
+
+  let body = ''
+  for (const n of Object.values(nodes)) {
     const used = p.used[n.s.id] ?? 0
-    const ring = n.open
-      ? `<circle class="pulse" cx="${n.x}" cy="${n.y}" r="13" fill="none" stroke="#f6d27a" stroke-opacity="0.35"/>`
-      : ''
-    const body = n.open
-      ? `<circle cx="${n.x}" cy="${n.y}" r="10" fill="${used > 0 ? '#f6d27a' : '#2b2338'}" stroke="#f6d27a"/>`
-      : `<circle cx="${n.x}" cy="${n.y}" r="10" fill="#15121c" stroke="#4a4258"/>`
-    const glyph = n.open
-      ? `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="10" font-family="Segoe UI Symbol, Arial" fill="${used > 0 ? '#1a1422' : '#f6d27a'}">${n.s.icon}</text>`
-      : `<text x="${n.x}" y="${n.y + 3.5}" text-anchor="middle" font-size="8" font-family="Segoe UI, Arial" fill="#6d6580">${n.s.unlockAt}</text>`
-    const label = `<text x="${n.x}" y="${n.y + 21}" text-anchor="middle" font-size="7" letter-spacing="0.6" font-family="Segoe UI, Arial" fill="${n.open ? '#d9d2c3' : '#5b546a'}">${n.s.name.toUpperCase()}</text>`
-    return ring + body + glyph + label
+    const s = n.s
+    if (n.state === 'mastered') {
+      body += `<rect class="pulse" x="${n.x - N / 2 - 4}" y="${n.y - N / 2 - 4}" width="${N + 8}" height="${N + 8}" fill="none" stroke="${C.gold}" stroke-width="1" stroke-dasharray="2 2"/>`
+      body += frame(n.x, n.y, N, '#3a2d14', C.gold)
+      body += sprite(s.id, n.x - 9, n.y - 11, 2, C.goldLight, C.gold)
+    } else if (n.state === 'open') {
+      body += `<rect class="pulse" x="${n.x - N / 2 - 4}" y="${n.y - N / 2 - 4}" width="${N + 8}" height="${N + 8}" fill="none" stroke="${C.gold}" stroke-width="1" stroke-dasharray="2 2"/>`
+      body += frame(n.x, n.y, N, '#1d1828', C.goldDeep)
+      body += sprite(s.id, n.x - 9, n.y - 11, 2, C.gold, '#6d5a2a')
+    } else if (n.state === 'next') {
+      body += frame(n.x, n.y, N, '#15121c', C.violet, ' class="pulse"')
+      body += sprite('lock', n.x - 9, n.y - 11, 2, C.violet, C.violetDeep)
+    } else {
+      body += frame(n.x, n.y, N, '#110f17', C.dimmer)
+      body += sprite('lock', n.x - 9, n.y - 11, 2, '#3d3650', '#211d2c')
+    }
+    // mastery pips (uses, up to 3)
+    if (n.state === 'mastered' || n.state === 'open') {
+      for (let i = 0; i < 3; i++) {
+        body += `<rect x="${n.x - 7 + i * 5}" y="${n.y + 10}" width="3" height="3" fill="${i < Math.min(3, used) ? C.goldLight : '#3b3322'}"/>`
+      }
+    }
+    // labels
+    const isOpen = n.state === 'mastered' || n.state === 'open'
+    body += pixelLabel(s.name, n.x, n.y + N / 2 + 6, 1, isOpen ? C.ink : n.state === 'next' ? C.violet : C.dim)
+    const sub = isOpen
+      ? `+${s.xp} XP`
+      : n.state === 'next'
+        ? `LV ${s.unlockAt}  ${lv.need - lv.into} XP`
+        : `LV ${s.unlockAt}`
+    body += pixelLabel(sub, n.x, n.y + N / 2 + 16, 1, isOpen ? C.goldDeep : n.state === 'next' ? C.violetDeep : C.dimmer)
+  }
+
+  // tier markers on the left
+  let marks = ''
+  tiers.forEach((tier, ti) => {
+    const y = H - 50 - ti * rowH
+    marks += pixelLeft(`T${tier}`, 12, y - 3, 1, lv.level >= tier ? C.goldDeep : C.dimmer)
   })
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
-<style>
-.pulse { animation: pulse 2.8s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
-</style>
-<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="14" fill="#0e0c13" stroke="#f6d27a" stroke-opacity="0.15"/>
-${links.join('\n')}
-${dots.join('\n')}
+
+  const stars =
+    `<rect class="blink" x="300" y="22" width="2" height="2" fill="${C.ink}"/>` +
+    `<rect class="blink b2" x="40" y="60" width="2" height="2" fill="${C.gold}"/>` +
+    `<rect class="blink b3" x="310" y="170" width="2" height="2" fill="${C.ink}"/>` +
+    `<rect class="blink" x="28" y="250" width="2" height="2" fill="${C.ink}"/>`
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">
+${STYLE}
+${backdrop(W, H)}
+${pixelLeft('SKILL TREE', 12, 12, 1, C.dim)}
+${stars}
+${marks}
+${links}
+${body}
 </svg>`
+}
+
+// The most useful next step, given progress and the timer.
+type NextMove = { text: string; skill?: Skill; focus?: boolean }
+
+const nextMove = (p: Progress, pomo: Pomodoro): NextMove => {
+  const lv = levelOf(p.xp)
+  const open = SKILLS.filter(s => lv.level >= s.unlockAt)
+  if (total(p) === 0) {
+    return { text: 'Start: Explain your topic  +10 XP', skill: SKILLS[0] }
+  }
+  const fresh = open.find(s => (p.used[s.id] ?? 0) === 0)
+  if (fresh) {
+    return { text: `New skill ready: ${fresh.name}  +${fresh.xp} XP`, skill: fresh }
+  }
+  if (pomo.phase === 'idle' && pomo.rounds < 2) {
+    return { text: `Lock in: start a focus round  +${FOCUS_XP} XP`, focus: true }
+  }
+  const best = [...open].sort((a, b) => b.xp - a.xp)[0]!
+  return {
+    text: lv.isMax ? `Keep sharp: ${best.name}` : `${best.name}  +${best.xp} XP · ${lv.need - lv.into} XP to level ${lv.level + 1}`,
+    skill: best,
+  }
 }
 
 // ---- actions (top level: they take $) ---------------------------------------
@@ -450,6 +574,7 @@ export const register: Register = on => {
     const pomo = await read($, pomodoro)
     const t = await read($, now)
     const lv = levelOf(p.xp)
+    const move = nextMove(p, pomo)
 
     const length = phaseLength(pomo)
     const left =
@@ -483,7 +608,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {Svg ? (
-          <Svg source={hud(p)} alt={`Level ${lv.level} ${lv.name}, ${p.xp} XP`} />
+          <Svg source={hud(p)} alt={`Level ${lv.level} ${lv.name}, ${p.xp} XP`} isInteractive />
         ) : (
           <Text weight="semibold">
             ⚔ Lv {lv.level} {lv.name} · {p.xp} XP
@@ -494,8 +619,15 @@ export const register: Register = on => {
           Topic = text in the message box. Empty = current subject.
         </Text>
 
-        {heading('SKILL TREE')}
-        {Svg ? <Svg source={tree(p)} alt="Skill tree: unlocked skills glow gold, locked ones show their level" /> : null}
+        <Button key="next" variant="primary" onPress={() => (move.focus ? pomoStart($) : move.skill ? useSkill($, move.skill) : undefined)}>
+          ▶ {move.text}
+        </Button>
+
+        {Svg ? (
+          <Svg source={tree(p)} alt="Skill tree: unlocked skills glow gold, locked ones show a padlock and their level" isInteractive />
+        ) : (
+          heading('SKILL TREE')
+        )}
         {SKILLS.map(s => {
           const open = lv.level >= s.unlockAt
           return (

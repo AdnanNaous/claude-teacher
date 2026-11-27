@@ -2,8 +2,9 @@
 
 Turn a study session into a game. Teacher is opt-in per chat: type `/teacher` in any chat to switch it on there. Other chats stay untouched.
 
-- **Level & XP HUD**: Novice → Apprentice → Scholar → Adept → Expert → Master → Sage, with an animated XP bar.
-- **Skill tree**: 9 skills across 5 tiers. Locked skills unlock as you level up.
+- **Pixel-art HUD**: a hand-built 5x7 pixel font, level badge and a segmented XP bar. Ranks: Novice → Apprentice → Scholar → Adept → Expert → Master → Sage.
+- **Next move**: one button that suggests the most useful next step (a new skill, a focus round, or the best XP).
+- **Skill tree**: 9 pixel-sprite skills across 5 tiers, joined by branches with flowing gold light once unlocked; padlocks show the level each one needs.
   - Tier 1: ◆ Explain · ◐ Study with me
   - Tier 2: ⟲ Q/A Recall · ∑ Worked Problems
   - Tier 3: ◉ Exam Mode · ∴ Derive / Prove
