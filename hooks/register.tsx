@@ -61,8 +61,18 @@ const levelOf = (xp: number) => {
 const about = (topic: string | undefined) =>
   topic ? `"${topic}"` : 'the subject we have been studying in this conversation'
 
-const RIGOR =
+const RIGOR_BASE =
   'Teach at university level. Be rigorous and dense: no filler, no emojis. Use precise definitions, correct terminology and formal notation where the field uses it. Prefer numbered points and short sections over prose. If something is uncertain or contested, say so.'
+
+// What the research says works (cited so the person can check it).
+const EVIDENCE =
+  'Use evidence-based study methods: retrieval practice instead of rereading (the testing effect, Roediger & Karpicke 2006), spaced and interleaved practice (Cepeda et al. 2006; Rohrer & Taylor 2007), worked examples followed by faded practice, and self-explanation. Dunlosky et al. (2013) rate practice testing and distributed practice as high utility and rereading and highlighting as low utility, so make me produce answers rather than read them.'
+
+// Real sources only.
+const SOURCES =
+  'When pointing to sources, name only real, well-known ones you are confident exist (the standard course textbook, OpenStax, MIT OpenCourseWare, Khan Academy, or a recognised classic in the field), say what each is best for and which chapter or lecture, and never invent titles, authors, page numbers or links. If you can search the web, check links before giving them; otherwise say they are unverified.'
+
+const RIGOR = `${RIGOR_BASE} ${EVIDENCE} ${SOURCES}`
 
 type Skill = {
   id: string
@@ -120,6 +130,45 @@ const SKILLS: Skill[] = [
     id: 'boss', name: 'Boss Fight', icon: '♛', tier: 5, unlockAt: 5, xp: 80,
     hint: 'mock final: 10 questions, no hints',
     ask: t => `${RIGOR}\n\nBOSS FIGHT: run a full mock final exam on ${about(t)}. 10 questions, ONE at a time, increasing difficulty, no hints. Grade each out of 10 strictly after my answer. At the end: total out of 100, a letter grade, and the 3 topics that cost me the most points.`,
+  },
+]
+
+// Exam Rescue: always unlocked, for when the exam is close.
+const RESCUE: Skill[] = [
+  {
+    id: 'rescue', name: 'Rescue plan', icon: '🚨', tier: 0, unlockAt: 1, xp: 20,
+    hint: 'triage + hour-by-hour plan to the exam',
+    ask: t => `${RIGOR}
+
+EXAM RESCUE for ${about(t)}. I am short on time before a final exam. First ask me, in one short list: when the exam is, how many hours I can study before it, the exam format (multiple choice, problems, essays, open book), the syllabus or topic list, and my confidence 1-5 per topic. Then build a triage plan: rank topics by (likely exam weight x my weakness) and cut what is low-yield (80/20). Give an hour-by-hour schedule in 25-minute focus blocks with 5-minute breaks, every block built on retrieval and practice problems, not rereading. Protect sleep: no all-nighter, since sleep consolidates memory (Diekelmann & Born 2010). End each day with a 10-minute self-test on that day's topics. Keep the plan on one screen.`,
+  },
+  {
+    id: 'pastpaper', name: 'Past paper drill', icon: '📄', tier: 0, unlockAt: 1, xp: 25,
+    hint: 'paste old exam questions, find patterns, drill',
+    ask: t => `${RIGOR}
+
+Past paper drill for ${about(t)}. Ask me to paste past exam questions, practice problems or the syllabus. From them: (1) list the recurring question types with how often each appears and the marks they carry, (2) for each type give the recognition cue and the standard method in 3 lines, (3) then drill me: one question at a time, timed by marks (about 1 minute per mark), grade strictly, show the model answer, and re-ask the types I miss. If I have no past papers, write 5 realistic exam-style questions instead and say they are not from a real paper.`,
+  },
+  {
+    id: 'highyield', name: 'High-yield sheet', icon: '⚡', tier: 0, unlockAt: 1, xp: 20,
+    hint: 'the 20% that earns 80% of the marks',
+    ask: t => `${RIGOR}
+
+Make a high-yield sheet for ${about(t)}: the 20% of the material that earns most marks on a typical university exam. Sections: must-know definitions, key formulas or results (with when to use each), standard question types and the first step for each, and the top traps. One screen, maximum density. Then quiz me on it right away: 5 rapid questions, one at a time.`,
+  },
+  {
+    id: 'sources', name: 'Best sources', icon: '📚', tier: 0, unlockAt: 1, xp: 10,
+    hint: 'real textbooks, lectures and practice sets',
+    ask: t => `${RIGOR}
+
+Recommend the 3 to 5 best study sources for ${about(t)} when time is short, in priority order. For each: the exact resource (title and author, or the course and lecture number), the specific chapter, lecture or problem set to use, and why it beats the alternatives. Include at least one source of practice problems with solutions. Only list sources you are confident exist; mark anything uncertain.`,
+  },
+  {
+    id: 'nightbefore', name: 'Night before', icon: '🌙', tier: 0, unlockAt: 1, xp: 15,
+    hint: 'final review, sleep, exam-day strategy',
+    ask: t => `${RIGOR}
+
+The exam on ${about(t)} is tomorrow. Give me: (1) a 60-minute final review using only retrieval of high-yield material, no new topics, (2) a short evening checklist (materials, ID, calculator, route, alarm) and a clear cut-off time for sleep, with 7 to 9 hours because sleep helps memory consolidation, (3) an exam-day strategy: read the whole paper first, do sure marks first, budget time by marks, write something for every question, check units and signs. Then run a 10-question rapid-fire recall on the most likely exam content, one question at a time.`,
   },
 ]
 
@@ -383,6 +432,19 @@ const badges = (p: Progress) => {
   return out + '</svg>'
 }
 
+// Exam Rescue banner: urgent amber-red strip.
+const RESCUE_H = 44
+
+const rescueBanner = () =>
+  `${svgOpen(RESCUE_H)}<rect x="0" y="0" width="${W}" height="${RESCUE_H}" fill="#140a0c"/>` +
+  `<rect x="0" y="0" width="${W}" height="${RESCUE_H}" fill="url(#dots)"/>` +
+  `<defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="1" height="1" fill="#2a1418"/></pattern></defs>` +
+  `<path d="M4 0h${W - 8}v2h-${W - 8}zM4 ${RESCUE_H - 2}h${W - 8}v2h-${W - 8}zM0 4h2v${RESCUE_H - 8}h-2zM${W - 2} 4h2v${RESCUE_H - 8}h-2z" fill="#e0574f" fill-opacity="0.55"/>` +
+  `<rect class="blink" x="22" y="18" width="8" height="8" fill="#ff6b5e"/>` +
+  pixelLeft('EXAM RESCUE', 40, 15, 2, '#ffb4a8') +
+  pixelLeft('ALWAYS UNLOCKED . RETRIEVAL . SPACING . SLEEP RESEARCH', 196, 19, 1, '#9c6a66') +
+  '</svg>'
+
 // The most useful next step, given progress and the timer.
 type NextMove = { text: string; skill?: Skill; focus?: boolean }
 
@@ -390,7 +452,7 @@ const nextMove = (p: Progress, pomo: Pomodoro): NextMove => {
   const lv = levelOf(p.xp)
   const open = SKILLS.filter(s => lv.level >= s.unlockAt)
   if (total(p) === 0) {
-    return { text: 'Start: Explain your topic  +10 XP', skill: SKILLS[0] }
+    return { text: 'Start: Exam rescue plan  +20 XP', skill: RESCUE[0] }
   }
   const fresh = open.find(s => (p.used[s.id] ?? 0) === 0)
   if (fresh) {
@@ -586,7 +648,7 @@ export const register: Register = on => {
     const lv = levelOf(p.xp)
     const filled = lv.isMax ? 10 : Math.round((lv.into / lv.need) * 10)
     const bar = '▰'.repeat(filled) + '▱'.repeat(10 - filled)
-    const ready = SKILLS.filter(s => lv.level >= s.unlockAt).slice(-2)
+    const ready = [RESCUE[0]!, ...SKILLS.filter(s => lv.level >= s.unlockAt).slice(-1)]
     return (
       <Box flexDirection="row" gap={1}>
         <Button key="open" variant="primary" onPress={() => openPane($)}>
@@ -640,6 +702,16 @@ export const register: Register = on => {
       )
     }
 
+    const rescueButtons = (
+      <Box flexDirection="row" flexWrap="wrap" gap={1} justifyContent="center">
+        {RESCUE.map(r => (
+          <Button key={`rescue-${r.id}`} variant="secondary" onPress={() => useSkill($, r)}>
+            {r.icon} {r.name}
+          </Button>
+        ))}
+      </Box>
+    )
+
     const skillButtons = (
       <Box flexDirection="row" flexWrap="wrap" gap={1} justifyContent="center">
         {unlocked.map(s => (
@@ -671,6 +743,10 @@ export const register: Register = on => {
           <Button key="next" variant="primary" onPress={() => (move.focus ? pomoStart($) : move.skill ? useSkill($, move.skill) : undefined)}>
             ▶ {move.text}
           </Button>
+          <Text size="caption" weight="semibold" dimColor>
+            EXAM RESCUE
+          </Text>
+          {rescueButtons}
           <Text size="caption" weight="semibold" dimColor>
             SKILLS
           </Text>
@@ -716,6 +792,9 @@ export const register: Register = on => {
         <Text dimColor size="footnote">
           Type a topic in the message box first, or leave it empty for the current subject.
         </Text>
+
+        <Svg source={rescueBanner()} alt="Exam Rescue: always unlocked" width={W} height={RESCUE_H} isInteractive />
+        {rescueButtons}
 
         <Svg source={tree(p)} alt="Skill tree: unlocked skills glow gold, locked ones show a padlock and their level" width={W} height={TREE_H} isInteractive />
         {skillButtons}

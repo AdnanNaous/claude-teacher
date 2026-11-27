@@ -14,7 +14,7 @@ const PANE = {
   },
 } as const
 
-test('desktop draws four pixel panels, each under the size limit', async ($, on) => {
+test('desktop draws five pixel panels, each under the size limit', async ($, on) => {
   on('command.register', () => ({ value: { command: 'teacher' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -22,7 +22,7 @@ test('desktop draws four pixel panels, each under the size limit', async ($, on)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svgs = await ui.findAll({ type: 'Svg' })
-  expect(svgs.length).toBe(4)
+  expect(svgs.length).toBe(5)
   for (const svg of svgs) {
     expect(String((svg.props as { source: string }).source).length).toBeLessThan(131072)
   }
